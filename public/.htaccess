@@ -1,0 +1,88 @@
+# ==============================================================================
+# Konfigurasi Apache / LiteSpeed untuk Hosting Rumahweb (cPanel)
+# Aplikasi: KEUANGAN RT 09 RW 08 - Kelurahan Bangetayu Wetan
+# File ini otomatis ikut disalin ke folder dist/ saat menjalankan "npm run build"
+# ==============================================================================
+
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # 1. Pastikan validasi AutoSSL / Let's Encrypt cPanel Rumahweb tetap lolos
+  RewriteCond %{REQUEST_URI} ^/\.well-known/ [NC]
+  RewriteRule ^ - [L]
+
+  # 2. Paksa akses melalui HTTPS (SSL) setelah AutoSSL aktif di cPanel
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+  # 3. Layani file atau folder statis yang memang ada secara langsung
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # 4. Arahkan semua rute lain ke index.html (SPA fallback)
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+# ==============================================================================
+# MIME Types (penting untuk ES Module Vite di sebagian server shared hosting)
+# ==============================================================================
+<IfModule mod_mime.c>
+  AddType text/javascript .js .mjs
+  AddType text/css .css
+  AddType application/json .json
+  AddType image/svg+xml .svg .svgz
+  AddType font/woff2 .woff2
+  AddType font/woff .woff
+  AddType application/manifest+json .webmanifest
+</IfModule>
+
+# ==============================================================================
+# Lindungi file sensitif / file konfigurasi
+# ==============================================================================
+<FilesMatch "(^\.env|^\.git|package\.json|package-lock\.json|bun\.lock|tsconfig\.json|\.md$)">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# ==============================================================================
+# Security Headers
+# ==============================================================================
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "geolocation=(), microphone=(), camera=()"
+</IfModule>
+
+# ==============================================================================
+# Kompresi Gzip/Deflate agar loading lebih cepat
+# ==============================================================================
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/javascript application/javascript application/json image/svg+xml font/woff font/woff2
+</IfModule>
+
+# ==============================================================================
+# Browser Caching
+# - index.html tidak di-cache agar update aplikasi langsung muncul
+# - file hash di assets/ di-cache lama agar cepat
+# ==============================================================================
+<IfModule mod_headers.c>
+  <FilesMatch "\.(html|htm)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires 0
+  </FilesMatch>
+
+  <FilesMatch "\.(js|mjs|css|png|jpg|jpeg|gif|svg|ico|webp|woff|woff2|ttf)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>

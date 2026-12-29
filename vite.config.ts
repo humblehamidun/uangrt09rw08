@@ -5,11 +5,21 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    // Gunakan path relatif agar aplikasi berjalan mulus di domain utama,
+    // subdomain (mis. keuangan.domainanda.com), maupun subfolder di Rumahweb.
+    // Bisa dioverride lewat env VITE_BASE_PATH (mis. VITE_BASE_PATH=/).
+    base: process.env.VITE_BASE_PATH || './',
     plugins: [react(), tailwindcss()],
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
       },
+    },
+    build: {
+      outDir: 'dist',
+      assetsDir: 'assets',
+      sourcemap: false,
+      emptyOutDir: true,
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
